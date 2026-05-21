@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FoodSec Jateng{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+    <div class="brand-text">
+      <span class="brand-title">FoodSec</span>
+      <span class="brand-sub">Jawa Tengah</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Utama</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('wilayah') }}" class="nav-link {% if request.endpoint == 'wilayah' %}active{% endif %}">
+      <i class="bi bi-table"></i><span>Data Wilayah</span>
+    </a>
+
+    <div class="nav-section-label mt-3">Analisis</div>
+    <a href="{{ url_for('clustering') }}" class="nav-link {% if request.endpoint == 'clustering' %}active{% endif %}">
+      <i class="bi bi-cpu"></i><span>Proses Clustering</span>
+    </a>
+    <a href="{{ url_for('hasil') }}" class="nav-link {% if request.endpoint == 'hasil' %}active{% endif %}">
+      <i class="bi bi-bar-chart-steps"></i><span>Hasil Klasterisasi</span>
+    </a>
+    <a href="{{ url_for('peta') }}" class="nav-link {% if request.endpoint == 'peta' %}active{% endif %}">
+      <i class="bi bi-map"></i><span>Pemetaan</span>
+    </a>
+  </nav>
+
+  {% if latest_config %}
+  <div class="sidebar-footer">
+    <div class="config-badge">
+      <span class="config-label">K Optimal</span>
+      <span class="config-value">k = {{ latest_config.k_value }}</span>
+      <span class="config-sil">Sil: {{ "%.4f"|format(latest_config.silhouette_score) }}</span>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MAIN -->
+<div class="main-wrapper">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+    <div class="topbar-right">
+      <span class="badge-unnes"><i class="bi bi-mortarboard-fill me-1"></i>UNNES — Sistem Informasi</span>
+    </div>
+  </div>
+
+  <!-- FLASH MESSAGES -->
+  <div class="content-area">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          <i class="bi bi-{% if cat == 'success' %}check-circle{% else %}exclamation-triangle{% endif %}-fill me-2"></i>{{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  // Sidebar toggle
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+    document.querySelector('.main-wrapper').classList.toggle('sidebar-collapsed');
+  });
+
+  // DataTables default
+  $(document).ready(function() {
+    $('.datatable').DataTable({
+      language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json' },
+      pageLength: 10,
+      responsive: true,
+    });
+  });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

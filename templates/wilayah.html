@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Data Wilayah{% endblock %}
+{% block page_title %}<i class="bi bi-table me-2"></i>Data Wilayah{% endblock %}
+
+{% block content %}
+<div class="card-panel">
+  <div class="panel-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-geo-alt-fill me-2"></i>Dataset Kabupaten/Kota Jawa Tengah</span>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalTambah">
+      <i class="bi bi-plus-lg me-1"></i>Tambah Data
+    </button>
+  </div>
+  <div class="panel-body">
+    <div class="table-responsive">
+      <table class="table table-hover datatable" id="tabelWilayah">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama Kab/Kota</th>
+            <th>PoU (%)</th>
+            <th>Produksi Padi (Ton)</th>
+            <th>Stunting (%)</th>
+            <th>Pengeluaran (%)</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in data %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ w.nama_kabupaten }}</strong></td>
+            <td>{{ w.pou }}</td>
+            <td>{{ "{:,.2f}".format(w.produksi_padi) }}</td>
+            <td>{{ w.stunting }}</td>
+            <td>{{ w.pengeluaran_makanan }}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-warning me-1"
+                onclick="loadEdit({{ w.id }})"
+                data-bs-toggle="modal" data-bs-target="#modalEdit">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-danger"
+                onclick="confirmHapus({{ w.id }}, '{{ w.nama_kabupaten }}')">
+                <i class="bi bi-trash-fill"></i>
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH -->
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Tambah Data Wilayah</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('tambah_wilayah') }}">
+        <div class="modal-body">
+          {% include '_form_wilayah.html' %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT -->
+<div class="modal fade" id="modalEdit" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Data Wilayah</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" id="formEdit">
+        <div class="modal-body" id="editFormBody">
+          {% include '_form_wilayah.html' %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-warning"><i class="bi bi-save me-1"></i>Perbarui</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- FORM HAPUS (hidden) -->
+<form method="POST" id="formHapus" style="display:none">
+  <input type="hidden" name="_method" value="DELETE">
+</form>
+
+<script>
+function loadEdit(id) {
+  fetch(`/api/wilayah/${id}`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('formEdit').action = `/wilayah/edit/${id}`;
+      const b = document.getElementById('editFormBody');
+      b.querySelector('[name=nama_kabupaten]').value = d.nama_kabupaten;
+      b.querySelector('[name=pou]').value = d.pou;
+      b.querySelector('[name=produksi_padi]').value = d.produksi_padi;
+      b.querySelector('[name=stunting]').value = d.stunting;
+      b.querySelector('[name=pengeluaran_makanan]').value = d.pengeluaran_makanan;
+    });
+}
+
+function confirmHapus(id, nama) {
+  if (confirm(`Hapus data "${nama}"?`)) {
+    const f = document.getElementById('formHapus');
+    f.action = `/wilayah/hapus/${id}`;
+    f.style.display = 'block';
+    f.submit();
+  }
+}
+</script>
+{% endblock %}

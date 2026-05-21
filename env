@@ -1,0 +1,12 @@
+# ─── Salin file ini menjadi .env ───────────────────────
+# cp env.example .env
+
+# SECRET KEY Flask (ganti dengan string acak yang panjang)
+SECRET_KEY=ganti-dengan-string-acak-yang-panjang-dan-aman
+
+# DATABASE URL
+# Pilihan 1: SQLite (langsung jalan, cocok untuk development)
+DATABASE_URL=sqlite:///food_security.db
+
+# Pilihan 2: MySQL (aktifkan baris ini jika pakai MySQL)
+# DATABASE_URL=mysql+pymysql://root:PASSWORD@localhost/food_security_db

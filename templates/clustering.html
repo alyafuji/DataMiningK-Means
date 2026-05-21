@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Proses Clustering{% endblock %}
+{% block page_title %}<i class="bi bi-cpu me-2"></i>Proses Clustering{% endblock %}
+
+{% block content %}
+<!-- RUN PANEL -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card-panel h-100">
+      <div class="panel-header"><span><i class="bi bi-sliders me-2"></i>Jalankan Clustering</span></div>
+      <div class="panel-body">
+        <label class="form-label fw-semibold">Nilai K (Jumlah Klaster)</label>
+        <input type="number" id="kInput" class="form-control form-control-lg mb-3" value="5" min="2" max="10">
+        <div class="d-grid">
+          <button class="btn btn-primary btn-lg" id="btnRun" onclick="runClustering()">
+            <i class="bi bi-play-fill me-2"></i>Jalankan K-Means
+          </button>
+        </div>
+        <div id="runResult" class="mt-3" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card-panel h-100">
+      <div class="panel-header"><span><i class="bi bi-clock-history me-2"></i>Riwayat Clustering</span></div>
+      <div class="panel-body p-0">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>#</th><th>k</th><th>Silhouette</th><th>Inertia</th><th>Waktu</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for h in history %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ h.k_value }}</strong></td>
+              <td>{{ "%.4f"|format(h.silhouette_score) }}</td>
+              <td>{{ "%.2f"|format(h.inertia) }}</td>
+              <td><small class="text-muted">{{ h.created_at.strftime('%d/%m %H:%M') }}</small></td>
+              <td>{% if h.is_selected %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">—</span>{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-3">Belum ada riwayat</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ELBOW CHART -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-graph-down me-2"></i>Elbow Method</span></div>
+      <div class="panel-body">
+        <canvas id="elbowChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-bar-chart-line me-2"></i>PBW Score per k</span></div>
+      <div class="panel-body">
+        <canvas id="pbwChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EVALUASI TABLE -->
+<div class="card-panel">
+  <div class="panel-header"><span><i class="bi bi-table me-2"></i>Tabel Evaluasi Indeks (k=2–7)</span></div>
+  <div class="panel-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>k</th>
+            <th>Silhouette Score <small class="text-muted">(↑ baik)</small></th>
+            <th>DBI <small class="text-muted">(↓ baik)</small></th>
+            <th>CHI <small class="text-muted">(↑ baik)</small></th>
+            <th>Inertia</th>
+            <th>PBW Score <small class="text-muted">(↑ baik)</small></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in pbw_data %}
+          <tr {% if row.pbw_score == pbw_data|map(attribute='pbw_score')|max %}class="table-success fw-bold"{% endif %}>
+            <td>{{ row.k }}</td>
+            <td>{{ "%.6f"|format(row.silhouette) }}</td>
+            <td>{{ "%.6f"|format(row.dbi) }}</td>
+            <td>{{ "%.6f"|format(row.chi) }}</td>
+            <td>{{ "%.4f"|format(row.inertia) }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {{ "%.6f"|format(row.pbw_score) }}
+                {% if row.pbw_score == pbw_data|map(attribute='pbw_score')|max %}
+                <span class="badge bg-success">Optimal</span>{% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const elbowData = {{ elbow_data | tojson }};
+const pbwData   = {{ pbw_data  | tojson }};
+
+window.addEventListener('load', () => {
+  initElbowChart(elbowData);
+  initPbwChart(pbwData);
+});
+
+function runClustering() {
+  const k = parseInt(document.getElementById('kInput').value);
+  const btn = document.getElementById('btnRun');
+  const result = document.getElementById('runResult');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memproses...';
+  result.style.display = 'none';
+
+  fetch('/api/run-clustering', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({k})
+  })
+  .then(r => r.json())
+  .then(d => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-play-fill me-2"></i>Jalankan K-Means';
+    result.style.display = 'block';
+    if (d.success) {
+      result.innerHTML = `
+        <div class="alert alert-success">
+          <strong><i class="bi bi-check-circle me-1"></i>Berhasil!</strong> k=${d.k}<br>
+          Silhouette: <strong>${d.silhouette_score.toFixed(4)}</strong> |
+          DBI: <strong>${d.dbi.toFixed(4)}</strong> |
+          CHI: <strong>${d.chi.toFixed(4)}</strong>
+        </div>`;
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      result.innerHTML = `<div class="alert alert-danger"><i class="bi bi-x-circle me-1"></i>${d.error}</div>`;
+    }
+  })
+  .catch(e => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-play-fill me-2"></i>Jalankan K-Means';
+    result.style.display = 'block';
+    result.innerHTML = `<div class="alert alert-danger">Error: ${e.message}</div>`;
+  });
+}
+</script>
+{% endblock %}

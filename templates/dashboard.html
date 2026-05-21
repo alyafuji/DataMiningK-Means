@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FoodSec Jateng{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2 me-2"></i>Dashboard{% endblock %}
+
+{% block content %}
+<!-- STAT CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-blue">
+      <div class="stat-icon"><i class="bi bi-geo-alt-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_wilayah }}</div>
+        <div class="stat-label">Total Kab/Kota</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-green">
+      <div class="stat-icon"><i class="bi bi-diagram-3-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ latest_config.k_value if latest_config else '—' }}</div>
+        <div class="stat-label">Jumlah Klaster</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-yellow">
+      <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ "%.4f"|format(latest_config.silhouette_score) if latest_config else '—' }}</div>
+        <div class="stat-label">Silhouette Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-purple">
+      <div class="stat-icon"><i class="bi bi-database-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_clustered }}</div>
+        <div class="stat-label">Data Terklaster</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if total_clustered == 0 %}
+<div class="empty-state">
+  <i class="bi bi-cpu fs-1 mb-3 d-block text-muted"></i>
+  <h5>Belum ada hasil clustering</h5>
+  <p class="text-muted">Jalankan proses clustering terlebih dahulu untuk melihat hasil analisis.</p>
+  <a href="{{ url_for('clustering') }}" class="btn btn-primary"><i class="bi bi-play-fill me-2"></i>Mulai Clustering</a>
+</div>
+{% else %}
+
+<!-- CHARTS ROW -->
+<div class="row g-3 mb-4">
+  <div class="col-md-7">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-bar-chart-fill me-2"></i>Rata-rata Indikator per Klaster</span>
+      </div>
+      <div class="panel-body">
+        <canvas id="indikatorChart" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-pie-chart-fill me-2"></i>Distribusi Klaster</span>
+      </div>
+      <div class="panel-body d-flex align-items-center justify-content-center">
+        <canvas id="pieChart" height="260" style="max-height:260px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY TABLE -->
+<div class="card-panel">
+  <div class="panel-header">
+    <span><i class="bi bi-table me-2"></i>Ringkasan Klaster</span>
+  </div>
+  <div class="panel-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Klaster</th>
+            <th>Jumlah Wilayah</th>
+            <th>Rata-rata PoU (%)</th>
+            <th>Rata-rata Stunting (%)</th>
+            <th>Rata-rata Produksi (Ton)</th>
+            <th>Rata-rata Pengeluaran (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cluster_avg %}
+          <tr>
+            <td>
+              <span class="cluster-badge" style="background:{{ c.color }}20;color:{{ c.color }};border:1px solid {{ c.color }}40">
+                <i class="bi bi-circle-fill me-1" style="font-size:8px"></i>{{ c.kategori }}
+              </span>
+            </td>
+            <td><strong>{{ c.count }}</strong></td>
+            <td>{{ c.avg_pou }}</td>
+            <td>{{ c.avg_stunting }}</td>
+            <td>{{ "{:,.0f}".format(c.avg_produksi) }}</td>
+            <td>{{ c.avg_pengeluaran }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const clusterAvg = {{ cluster_avg | tojson }};
+const clusterDist = {{ cluster_dist | tojson }};
+window.addEventListener('load', () => {
+  initDashboardCharts(clusterAvg, clusterDist);
+});
+</script>
+{% endif %}
+{% endblock %}
